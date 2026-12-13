@@ -19,7 +19,7 @@ const state=await page.evaluate(()=>({
  mapCreated:!!document.querySelector('canvas.maplibregl-canvas'),
  canvasSize:(()=>{let c=document.querySelector('canvas.maplibregl-canvas');return c?[c.width,c.height]:null})(),
  ranking:document.querySelectorAll('.rank').length,
- librarySupported:window.maplibregl?window.maplibregl.supported():null
+ librarySupported:window.maplibregl?(typeof window.maplibregl.supported==='function'?window.maplibregl.supported():'not-exposed'):null
 }));
 await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
 fs.writeFileSync('map-qa-network.json',JSON.stringify({requests,consoleErrors,errors},null,2));
