@@ -45,6 +45,10 @@ const municipalQA=await page.evaluate(async()=>{
   await Promise.race([new Promise(resolve=>map.once('idle',resolve)),new Promise(resolve=>setTimeout(resolve,2500))]);
   const before=updatedMunicipalGeo();
   const cax=before.features.find(f=>f.properties.name==='Caxias do Sul');
+  const urban=urbanCaxias?.features?.[0];
+  const urbanPoints=urban?.geometry?.coordinates?.flat(2)||[];
+  const latitudeRange=urbanPoints.map(p=>p[1]);
+  const scopeCorrect=cax?.properties.scope==='Área urbana — GeoCaxias 2026'&&urban?.properties.year===2026&&cax.geometry.type==='MultiPolygon'&&latitudeRange.length>0&&Math.max(...latitudeRange)<-29.04&&Math.min(...latitudeRange)>-29.26;
   const baseline=cax?.properties.revenue;
   const count=before.features.length;
   const layer=map.getLayer('municipios-choropleth');
@@ -56,7 +60,7 @@ const municipalQA=await page.evaluate(async()=>{
   document.getElementById('seller').value='all';
   document.getElementById('seller').dispatchEvent(new Event('change'));
   await new Promise(resolve=>setTimeout(resolve,800));
-  return {pass:!!layer&&!!borders&&count===496&&baseline>after&&after>0&&visible.length>0,polygonCount:count,visiblePolygons:visible.length,cityRevenueAll:baseline,cityRevenueSellerA:after,layer:!!layer,borders:!!borders};
+  return {pass:!!layer&&!!borders&&count===496&&scopeCorrect&&baseline>after&&after>0&&visible.length>0,polygonCount:count,urbanScopeCorrect:scopeCorrect,visiblePolygons:visible.length,cityRevenueAll:baseline,cityRevenueSellerA:after,layer:!!layer,borders:!!borders};
 });
 console.log('QA_MUNICIPAL',JSON.stringify(municipalQA));
 if(!municipalQA.pass)process.exitCode=6;
