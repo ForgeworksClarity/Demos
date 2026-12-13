@@ -23,9 +23,10 @@ const state=await page.evaluate(()=>({
 }));
 
 // Choropleth acceptance: real RS municipal boundaries, real geometry and metric/filter recomputation.
+await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
 const municipalQA=await page.evaluate(async()=>{
   if(!ready||!map||!municipalGeo)return {pass:false,reason:'municipal data unavailable'};
-  await new Promise(resolve=>map.once('idle',resolve));
+  await Promise.race([new Promise(resolve=>map.once('idle',resolve)),new Promise(resolve=>setTimeout(resolve,2500))]);
   const before=updatedMunicipalGeo();
   const cax=before.features.find(f=>f.properties.name==='Caxias do Sul');
   const baseline=cax?.properties.revenue;
@@ -50,7 +51,7 @@ await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000}
 const zoomQA=await page.evaluate(async()=>{
   if(typeof map==='undefined'||!map||!ready)return {pass:false,error:'Map not ready'};
   map.jumpTo({center:[-51.179,-29.168],zoom:12.6});
-  await new Promise(resolve=>map.once('idle',resolve));
+  await Promise.race([new Promise(resolve=>map.once('idle',resolve)),new Promise(resolve=>setTimeout(resolve,2500))]);
   const auto=map.getLayer('demo-auto-pins');
   const pins=map.queryRenderedFeatures({layers:['demo-auto-pins']});
   const props=pins[0]?.properties;
