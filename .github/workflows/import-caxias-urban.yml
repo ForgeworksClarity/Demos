@@ -1,0 +1,44 @@
+name: Import official Caxias urban outline
+on:
+  push:
+    paths:
+      - '.github/workflows/import-caxias-urban.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify latest official urban geometry
+        run: |
+          python3 - <<'PY'
+          import requests,json
+          from pathlib import Path
+          url='https://gis.caxias.rs.gov.br/server/rest/services/MapViewerPerimetroUrbano/FeatureServer/164/query'
+          response=requests.get(url,params={'where':'1=1','outFields':'nomedistrito,ano,observacoes','returnGeometry':'true','outSR':'4326','f':'geojson'},timeout=30)
+          response.raise_for_status()
+          data=response.json()
+          features=data.get('features',[])
+          assert len(features)==1, f'Expected 1 current city urban perimeter, found {len(features)}'
+          src=features[0]
+          p=src.get('properties',{})
+          assert p.get('nomedistrito')=='Cidade' and p.get('ano')==2026, str(p)
+          assert src.get('geometry',{}).get('type') in ('Polygon','MultiPolygon'),str(src.get('geometry',{}))
+          out={'type':'FeatureCollection','features':[{'type':'Feature','properties':{'name':'Caxias do Sul','year':2026,'kind':'perimetro_urbano','source':'GeoCaxias / SEPLAN - MapViewerPerimetroUrbano/FeatureServer/164'},'geometry':src['geometry']}]}
+          dest=Path('docs/inteligencia-territorial/area-urbana-caxias.geojson')
+          dest.parent.mkdir(parents=True,exist_ok=True)
+          dest.write_text(json.dumps(out,separators=(',',':'),ensure_ascii=False),encoding='utf-8')
+          print('URBAN_GEOJSON_BYTES',dest.stat().st_size,'SOURCE_YEAR',p['ano'],'TYPE',src['geometry']['type'])
+          PY
+      - name: Commit verified source data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/inteligencia-territorial/area-urbana-caxias.geojson
+          if ! git diff --cached --quiet; then
+            git commit -m "Add official 2026 Caxias urban perimeter from GeoCaxias"
+            git push
+          fi
