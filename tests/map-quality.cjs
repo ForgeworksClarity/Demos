@@ -38,33 +38,16 @@ console.log('QA_LAYOUT',JSON.stringify(layoutQA));
 if(!layoutQA.pass)process.exitCode=7;
 await page.evaluate(()=>{document.querySelector('#ranking').scrollTop=0});
 
-// Choropleth acceptance: real RS municipal boundaries, real geometry and metric/filter recomputation.
-await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
-const municipalQA=await page.evaluate(async()=>{
-  if(!ready||!map||!municipalGeo)return {pass:false,reason:'municipal data unavailable'};
-  await Promise.race([new Promise(resolve=>map.once('idle',resolve)),new Promise(resolve=>setTimeout(resolve,2500))]);
-  const before=updatedMunicipalGeo();
-  const cax=before.features.find(f=>f.properties.name==='Caxias do Sul');
-  const urban=urbanCaxias?.features?.[0];
-  const urbanPoints=urban?.geometry?.coordinates?.flat(2)||[];
-  const latitudeRange=urbanPoints.map(p=>p[1]);
-  const scopeCorrect=cax?.properties.scope==='Área urbana — GeoCaxias 2026'&&urban?.properties.year===2026&&cax.geometry.type==='MultiPolygon'&&latitudeRange.length>0&&Math.max(...latitudeRange)<-29.04&&Math.min(...latitudeRange)>-29.26;
-  const baseline=cax?.properties.revenue;
-  const count=before.features.length;
-  const layer=map.getLayer('municipios-choropleth');
-  const borders=map.getLayer('municipios-boundaries');
-  const visible=map.queryRenderedFeatures({layers:['municipios-choropleth']});
-  document.getElementById('seller').value='A';
-  document.getElementById('seller').dispatchEvent(new Event('change'));
-  const after=updatedMunicipalGeo().features.find(f=>f.properties.name==='Caxias do Sul')?.properties.revenue;
-  document.getElementById('seller').value='all';
-  document.getElementById('seller').dispatchEvent(new Event('change'));
-  await new Promise(resolve=>setTimeout(resolve,800));
-  return {pass:!!layer&&!!borders&&count===496&&scopeCorrect&&baseline>after&&after>0&&visible.length>0,polygonCount:count,urbanScopeCorrect:scopeCorrect,visiblePolygons:visible.length,cityRevenueAll:baseline,cityRevenueSellerA:after,layer:!!layer,borders:!!borders};
+// Validate map uses commercial heatmap without misleading territorial fills.
+const heatQA=await page.evaluate(()=>{
+  const heat=map?.getLayer('demo-heat');
+  const territorialLayers=['municipios-choropleth','municipios-boundaries'].filter(id=>map?.getLayer(id));
+  const displayed=heat&&map.getLayoutProperty('demo-heat','visibility')!=='none';
+  const size=map?.getSource('sales-points')?.serialize?.()?.data?.features?.length||chosen().length;
+  return {pass:!!ready&&!!displayed&&territorialLayers.length===0&&size===80,heatVisible:!!displayed,territorialLayers,clients:size};
 });
-console.log('QA_MUNICIPAL',JSON.stringify(municipalQA));
-if(!municipalQA.pass)process.exitCode=6;
-
+console.log('QA_HEAT',JSON.stringify(heatQA));
+if(!heatQA.pass)process.exitCode=6;
 await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
 
 // Verify that zooming the heatmap automatically exposes customer pins and monthly details.
