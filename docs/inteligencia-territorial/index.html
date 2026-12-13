@@ -4,7 +4,7 @@
 </style></head><body><header><div><div class="eyebrow">ATLAS COMERCIAL · INTELIGÊNCIA TERRITORIAL</div><h1>Mapa regional de vendas</h1><div class="muted">Clientes, desempenho por vendedor e intensidade comercial sobre mapa de ruas real.</div></div><div class="tag">DEMONSTRAÇÃO · DADOS FICTÍCIOS</div></header>
 <main class="wrap"><div class="filters"><label>Vendedor<select id="seller"><option value="all">Todos</option><option value="A">Vendedor A</option><option value="B">Vendedor B</option><option value="C">Vendedor C</option></select></label><label>Indicador<select id="metric"><option value="revenue">Faturamento</option><option value="clients">Clientes</option><option value="orders">Pedidos</option></select></label><label>Período<select id="period"><option value="all">Ano completo</option><option value="H1">1º semestre</option><option value="H2">2º semestre</option></select></label><div class="buttons"><button class="active" id="heat">Municípios</button><button id="bubbles">Por cidade</button><button id="points">Clientes</button><button id="reset">Voltar à Serra</button></div></div>
 <div class="kpis"><div class="kpi"><span class="muted">Faturamento ilustrativo</span><strong id="revenue">—</strong></div><div class="kpi"><span class="muted">Clientes fictícios</span><strong id="clients">—</strong></div><div class="kpi"><span class="muted">Pedidos fictícios</span><strong id="orders">—</strong></div><div class="kpi"><span class="muted">Cidades atendidas</span><strong id="cities">—</strong></div></div>
-<div class="layout"><div class="panel"><div class="panelhead"><div><b>Mapa geográfico real · distribuição comercial</b><div class="muted" id="subtitle">Intensidade por faturamento</div></div><span class="muted" id="provider">MapLibre + Maptoolkit</span></div><div class="mapbox"><div id="map"></div><div class="status" id="status">Carregando mapa cartográfico real...</div></div><div class="legend"><span>Intensidade municipal<span class="gradient"></span>Baixa → alta · Aproxime para visualizar os clientes; passe o mouse nos municípios ou nos pins.</span><span>Mapa © OpenStreetMap contributors · Limites municipais: IBGE / geodata-br (CC0)</span></div></div><div class="panel"><div class="panelhead"><div><b>Ranking territorial</b><div class="muted">Clique em uma cidade para localizá-la</div></div></div><div id="ranking"></div></div></div>
+<div class="layout"><div class="panel"><div class="panelhead"><div><b>Mapa geográfico real · distribuição comercial</b><div class="muted" id="subtitle">Intensidade por faturamento</div></div><span class="muted" id="provider">MapLibre + Maptoolkit</span></div><div class="mapbox"><div id="map"></div><div class="status" id="status">Carregando mapa cartográfico real...</div></div><div class="legend"><span>Intensidade territorial<span class="gradient"></span>Baixa → alta · Aproxime para visualizar os clientes; passe o mouse nos municípios ou nos pins.</span><span>Mapa © OpenStreetMap contributors · Caxias: perímetro urbano GeoCaxias/SEPLAN 2026 · Demais: limites municipais IBGE / geodata-br (CC0)</span></div></div><div class="panel"><div class="panelhead"><div><b>Ranking territorial</b><div class="muted">Clique em uma cidade para localizá-la</div></div></div><div id="ranking"></div></div></div>
 <div class="below"><div class="panel"><div class="panelhead"><b>Comparativo por vendedor</b></div><div class="body"><table><thead><tr><th>Vendedor</th><th>Clientes</th><th>Pedidos</th><th>Faturamento</th></tr></thead><tbody id="sellerTable"></tbody></table></div></div><div class="panel"><div class="panelhead"><b>Aplicações comerciais</b></div><div class="body"><p><b>Concentração:</b> regiões com maior faturamento e maior densidade de clientes.</p><p><b>Cobertura:</b> compare o desempenho territorial por vendedor.</p><p><b>Expansão:</b> identifique regiões com menor atendimento para análise comercial.</p><p class="muted">Todos os clientes e indicadores são inteiramente simulados.</p></div></div></div><p class="foot">Geografia e cidades reais do Rio Grande do Sul. Localizações de clientes, vendedores e resultados comerciais fictícios. Mapa de ruas exige internet, WebGL e serviços cartográficos gratuitos de terceiros; não há garantia de disponibilidade.</p></main>
 <script>
 'use strict';
@@ -12,19 +12,20 @@ const el=id=>document.getElementById(id),brl=x=>new Intl.NumberFormat('pt-BR',{s
 const dataset=[['Caxias do Sul',-29.168,-51.179,11,63,259000],['Bento Gonçalves',-29.166,-51.517,8,40,177000],['Farroupilha',-29.223,-51.348,7,46,171000],['Flores da Cunha',-29.028,-51.182,5,36,177000],['Garibaldi',-29.257,-51.534,5,29,167000],['Carlos Barbosa',-29.296,-51.504,4,23,98000],['Nova Petrópolis',-29.376,-51.115,4,21,112000],['Gramado',-29.373,-50.876,5,28,128000],['Canela',-29.364,-50.816,4,26,142000],['São Marcos',-28.970,-51.068,3,16,82000],['Veranópolis',-28.936,-51.550,4,17,101000],['Novo Hamburgo',-29.687,-51.133,5,28,136000],['Porto Alegre',-30.035,-51.218,6,33,154000],['Lajeado',-29.467,-51.961,3,20,90000],['Passo Fundo',-28.263,-52.407,3,17,85000],['Santa Cruz do Sul',-29.718,-52.426,3,22,127000]];
 const monthNames=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const data=[];dataset.forEach(([city,lat,lng,n,orders,revenue],j)=>{for(let i=0;i<n;i++){const month=(j*3+i*5)%12+1;data.push({clientId:'Cliente '+String(data.length+1).padStart(3,'0'),city,lat:lat+Math.sin(j*11+i*9)*.008,lng:lng+Math.cos(j*7+i*11)*.012,seller:'ABC'[(j+i)%3],month,monthLabel:monthNames[month-1]+' de 2026',period:month<=6?'H1':'H2',revenue:Math.round(revenue/n*(.8+i/(n*2))),orders:Math.max(1,Math.round(orders/n))})}});
-const styles=[{name:'Maptoolkit',url:'https://styles.maptoolkit.org/summer.json'},{name:'LFMaps',url:'https://data.lfmaps.fr/styles/bright'}];let map=null,ready=false,idx=0,mode='heat',timeout=null,errorCount=0,clicked=false,hoverPopup=null,hoverBound=false,municipalGeo=null,municipalHoverBound=false;
+const styles=[{name:'Maptoolkit',url:'https://styles.maptoolkit.org/summer.json'},{name:'LFMaps',url:'https://data.lfmaps.fr/styles/bright'}];let map=null,ready=false,idx=0,mode='heat',timeout=null,errorCount=0,clicked=false,hoverPopup=null,hoverBound=false,municipalGeo=null,urbanCaxias=null,municipalHoverBound=false;
 const chosen=()=>data.filter(c=>(el('seller').value==='all'||c.seller===el('seller').value)&&(el('period').value==='all'||c.period===el('period').value));
 const key=()=>el('metric').value;
 const aggregate=rows=>{let m={};rows.forEach(c=>{let a=m[c.city]||(m[c.city]={city:c.city,lat:c.lat,lng:c.lng,clients:0,orders:0,revenue:0});a.clients++;a.orders+=c.orders;a.revenue+=c.revenue});return Object.values(m).sort((a,b)=>b[key()]-a[key()])};
 const geo=(rows,city=false)=>{let max=Math.max(1,...rows.map(x=>city?x[key()]:key()==='clients'?1:x[key()]));return {type:'FeatureCollection',features:rows.map(x=>({type:'Feature',properties:{...x,weight:(city?x[key()]:key()==='clients'?1:x[key()])/max},geometry:{type:'Point',coordinates:[x.lng,x.lat]}}))}};
 function status(s,error=false){el('status').textContent=s;el('status').className='status'+(error?' error':'');el('status').style.display='block'}
 function updatedMunicipalGeo(){
-  if(!municipalGeo)return {type:'FeatureCollection',features:[]};
+  if(!municipalGeo||!urbanCaxias)return {type:'FeatureCollection',features:[]};
   const regions=aggregate(chosen()),byName=new Map(regions.map(c=>[c.city,c]));
   const max=Math.max(1,...regions.map(c=>c[key()]));
-  return {type:'FeatureCollection',features:municipalGeo.features.map(f=>{
+  return {type:'FeatureCollection',features:municipalGeo.features.map(base=>{
+    const f=base.properties.name==='Caxias do Sul'?urbanCaxias.features[0]:base;
     const region=byName.get(f.properties.name),value=region?region[key()]:0;
-    return {type:'Feature',geometry:f.geometry,properties:{name:f.properties.name,clients:region?.clients||0,orders:region?.orders||0,revenue:region?.revenue||0,weight:region?Math.max(.03,value/max):0}};
+    return {type:'Feature',geometry:f.geometry,properties:{name:f.properties.name,scope:f.properties.name==='Caxias do Sul'?'Área urbana — GeoCaxias 2026':'Limite municipal',clients:region?.clients||0,orders:region?.orders||0,revenue:region?.revenue||0,weight:region?Math.max(.03,value/max):0}};
   })};
 }
 function showMunicipalHover(e){
@@ -32,7 +33,7 @@ function showMunicipalHover(e){
   const p=e.features[0].properties;
   if(!p)return;
   const panel=document.createElement('div');
-  panel.innerHTML='<strong>'+p.name+'</strong><div><b>Faturamento:</b> '+brl(Number(p.revenue))+'</div><div><b>Clientes:</b> '+p.clients+'</div><div><b>Pedidos:</b> '+p.orders+'</div>';
+  panel.innerHTML='<strong>'+p.name+'</strong><div style="color:#66798d;font-size:11px">'+p.scope+'</div><div><b>Faturamento:</b> '+brl(Number(p.revenue))+'</div><div><b>Clientes:</b> '+p.clients+'</div><div><b>Pedidos:</b> '+p.orders+'</div>';
   map.getCanvas().style.cursor='pointer';
   if(!hoverPopup)hoverPopup=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12});
   hoverPopup.setLngLat(e.lngLat).setDOMContent(panel).addTo(map);
@@ -43,6 +44,13 @@ async function setupMunicipalities(){
     if(!response.ok)throw new Error('GeoJSON municipal HTTP '+response.status);
     municipalGeo=await response.json();
     if(!Array.isArray(municipalGeo.features)||municipalGeo.features.length<490)throw new Error('Limites municipais incompletos');
+  }
+  if(!urbanCaxias){
+    const response=await fetch('./area-urbana-caxias.geojson',{cache:'force-cache'});
+    if(!response.ok)throw new Error('Perímetro urbano Caxias HTTP '+response.status);
+    urbanCaxias=await response.json();
+    const feature=urbanCaxias.features?.[0];
+    if(feature?.properties?.year!==2026||feature.properties.name!=='Caxias do Sul'||feature.geometry?.type!=='MultiPolygon')throw new Error('Perímetro urbano oficial de Caxias inválido');
   }
   if(!ready||!map)return;
   if(!map.getSource('municipios-rs'))map.addSource('municipios-rs',{type:'geojson',data:updatedMunicipalGeo()});
