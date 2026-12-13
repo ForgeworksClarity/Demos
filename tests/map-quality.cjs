@@ -21,6 +21,29 @@ const state=await page.evaluate(()=>({
  ranking:document.querySelectorAll('.rank').length,
  librarySupported:window.maplibregl?(typeof window.maplibregl.supported==='function'?window.maplibregl.supported():'not-exposed'):null
 }));
+
+// Choropleth acceptance: real RS municipal boundaries, real geometry and metric/filter recomputation.
+const municipalQA=await page.evaluate(async()=>{
+  if(!ready||!map||!municipalGeo)return {pass:false,reason:'municipal data unavailable'};
+  await new Promise(resolve=>map.once('idle',resolve));
+  const before=updatedMunicipalGeo();
+  const cax=before.features.find(f=>f.properties.name==='Caxias do Sul');
+  const baseline=cax?.properties.revenue;
+  const count=before.features.length;
+  const layer=map.getLayer('municipios-choropleth');
+  const borders=map.getLayer('municipios-boundaries');
+  const visible=map.queryRenderedFeatures({layers:['municipios-choropleth']});
+  document.getElementById('seller').value='A';
+  document.getElementById('seller').dispatchEvent(new Event('change'));
+  const after=updatedMunicipalGeo().features.find(f=>f.properties.name==='Caxias do Sul')?.properties.revenue;
+  document.getElementById('seller').value='all';
+  document.getElementById('seller').dispatchEvent(new Event('change'));
+  await new Promise(resolve=>setTimeout(resolve,800));
+  return {pass:!!layer&&!!borders&&count===496&&baseline>after&&after>0&&visible.length>0,polygonCount:count,visiblePolygons:visible.length,cityRevenueAll:baseline,cityRevenueSellerA:after,layer:!!layer,borders:!!borders};
+});
+console.log('QA_MUNICIPAL',JSON.stringify(municipalQA));
+if(!municipalQA.pass)process.exitCode=6;
+
 await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
 
 // Verify that zooming the heatmap automatically exposes customer pins and monthly details.
