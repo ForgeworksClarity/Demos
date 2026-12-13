@@ -1,0 +1,37 @@
+name: Verify official urban outline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/urban-outline-source.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download and inspect current Caxias urban geometry
+        run: |
+          python3 - <<'PY'
+          import requests,json
+          from pathlib import Path
+          root='https://gis.caxias.rs.gov.br/server/rest/services/MapViewerPerimetroUrbano/FeatureServer'
+          for id in (139,164):
+            u=f'{root}/{id}/query'
+            try:
+              r=requests.get(u,params={'where':'1=1','outFields':'*','returnGeometry':'true','outSR':'4326','f':'geojson'},timeout=35)
+              print('SOURCE',id,'STATUS',r.status_code,'BYTES',len(r.content))
+              r.raise_for_status()
+              j=r.json()
+              print('FEATURE_COUNT',id,len(j.get('features',[])),'ERROR',str(j.get('error',''))[:200])
+              for f in j.get('features',[]):
+                print('FEATURE',id,str(f.get('properties'))[:300],'GEOMETRY',f.get('geometry',{}).get('type'))
+              if j.get('features'):
+                Path(f'caxias-urban-layer-{id}.geojson').write_text(json.dumps(j,ensure_ascii=False),encoding='utf-8')
+            except Exception as e: print('QUERY_ERROR',id,str(e))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-urban-boundaries
+          path: caxias-urban-layer-*.geojson
