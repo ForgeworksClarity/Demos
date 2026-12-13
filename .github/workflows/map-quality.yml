@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/inteligencia-territorial/**'
       - '.github/workflows/map-quality.yml'
+      - 'tests/**'
 permissions:
   contents: read
 jobs:
