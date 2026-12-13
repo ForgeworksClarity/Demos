@@ -1,0 +1,52 @@
+name: Geometry provenance audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/geometry-audit.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare Atlas against RS state reference
+        shell: bash
+        run: |
+          set -e
+          python3 -m pip install --quiet --break-system-packages shapely requests
+          python3 - <<'PY'
+          import requests,json
+          from shapely.geometry import shape
+          from shapely.ops import transform
+          from math import cos,pi
+          url='https://iede.rs.gov.br/server/rest/services/SEPLAG/Municipios/MapServer/0/query'
+          args={'where':"nome = 'Caxias do Sul'",'outFields':'nome,codigo,areaf_km2','returnGeometry':'true','outSR':'4326','f':'geojson'}
+          try:
+              r=requests.get(url,params=args,timeout=25)
+              print('OFFICIAL_HTTP',r.status_code,'BYTES',len(r.content))
+              r.raise_for_status()
+              official=r.json()
+              print('OFFICIAL_FEATURES',len(official.get('features',[])))
+              if not official.get('features'):print('OFFICIAL_ERROR',str(official)[:500]);raise SystemExit(2)
+              official_feature=official['features'][0]
+              print('OFFICIAL_PROPERTIES',official_feature.get('properties'))
+              historical=json.load(open('docs/inteligencia-territorial/municipios-rs.geojson'))
+              old=next(f for f in historical['features'] if f['properties']['name']=='Caxias do Sul')
+              a,b=shape(old['geometry']),shape(official_feature['geometry'])
+              print('SHAPES',a.geom_type,b.geom_type,'VALIDITY',a.is_valid,b.is_valid)
+              print('BOUNDS_ATLAS',a.bounds)
+              print('BOUNDS_OFFICIAL',b.bounds)
+              intersection=a.intersection(b).area
+              union=a.union(b).area
+              print('OVERLAP_IOU',round(intersection/union,5))
+              print('AREA_RATIO',round(a.area/b.area,5))
+              print('HAUSDORFF_DEG',round(a.hausdorff_distance(b),6))
+              print('ATLAS_AREA_KM2',round(a.area*111.2**2*cos(-29.1*pi/180),2))
+              print('OFFICIAL_AREA_KM2',round(b.area*111.2**2*cos(-29.1*pi/180),2))
+              print('ATLAS_FEATURES',len(historical['features']))
+          except Exception as e:
+              print('OFFICIAL_QUERY_FAILED',type(e).__name__,str(e))
+              raise
+          PY
