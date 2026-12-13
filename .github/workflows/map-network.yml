@@ -1,0 +1,23 @@
+name: Map network diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/map-network.yml'
+      - 'docs/inteligencia-territorial/**'
+permissions:
+  contents: read
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public map dependencies
+        run: |
+          set +e
+          for url in             "https://forgeworksclarity.github.io/Demos/inteligencia-territorial/"             "https://cdn.jsdelivr.net/npm/maplibre-gl@5.17.0/dist/maplibre-gl.js"             "https://styles.maptoolkit.org/summer.json"             "https://data.lfmaps.fr/styles/bright"             "https://tiles.openfreemap.org/styles/liberty"; do
+            echo "CHECK $url"
+            curl -L --max-time 15 --silent --show-error --output /tmp/map-probe --write-out 'RESULT HTTP %{http_code} BYTES %{size_download} CONTENT %{content_type}\n' "$url"
+            head -c 100 /tmp/map-probe
+            echo
+          done
