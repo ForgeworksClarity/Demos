@@ -1,0 +1,57 @@
+name: Research Google Maps Caxias outline
+on:
+  push:
+    paths: ['.github/workflows/google-outline-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright-core@1.58.2
+      - name: Capture Caxias Google Maps city search and public OSM geometry metadata
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright-core'),fs=require('fs');
+          (async()=>{
+          let b=await chromium.launch({headless:true,executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+          let page=await b.newPage({viewport:{width:1400,height:920},locale:'pt-BR'});
+          let errors=[];page.on('pageerror',e=>errors.push(String(e)));
+          let targets=['https://www.google.com/maps/search/?api=1&query=Caxias+do+Sul+RS','https://www.google.com/maps/place/Caxias+do+Sul+-+RS/'];
+          for(let i=0;i<targets.length;i++){try{
+          await page.goto(targets[i],{waitUntil:'domcontentloaded',timeout:25000});
+          await page.waitForTimeout(7500);
+          await page.screenshot({path:'google-maps-caxias-'+i+'.png',fullPage:false,timeout:12000});
+          console.log('GOOGLE_PAGE',i,JSON.stringify({url:page.url(),title:await page.title(),body:(await page.locator('body').innerText()).slice(0,450),errors}));
+          }catch(e){console.log('GOOGLE_ERROR',i,String(e).slice(0,500))}}
+          await b.close();
+          })().catch(e=>{console.error(String(e));process.exitCode=1});
+          JS
+      - name: HTTP geometry candidates
+        run: |
+          python3 - <<'PY'
+          import requests
+          urls=[
+          'https://nominatim.openstreetmap.org/search?q=Caxias+do+Sul%2C+Rio+Grande+do+Sul%2C+Brazil&format=json&polygon_geojson=1&addressdetails=1',
+          'https://www.google.com/maps/place/Caxias+do+Sul,+RS/',
+          ]
+          for i,u in enumerate(urls):
+            try:
+              r=requests.get(u,timeout=22,headers={'User-Agent':'ForgeWorks public mapping research research@forgeworksclarity.com.br'})
+              print('GEOMETRY_QUERY',i,r.status_code,r.url,'size',len(r.content),'head',r.text[:280])
+              if i==0 and r.status_code==200:open('osm-caxias-candidates.json','w').write(r.text)
+            except Exception as e:print('QUERY_FAIL',i,str(e))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: google-maps-caxias-outline-research
+          path: |
+            google-maps-caxias-*.png
+            osm-caxias-candidates.json
