@@ -22,6 +22,22 @@ const state=await page.evaluate(()=>({
  librarySupported:window.maplibregl?(typeof window.maplibregl.supported==='function'?window.maplibregl.supported():'not-exposed'):null
 }));
 
+const layoutQA=await page.evaluate(()=>{
+  const left=document.querySelector('.layout>.panel:first-child');
+  const right=document.querySelector('.layout>.panel:last-child');
+  const ranking=document.querySelector('#ranking');
+  const leftHeight=left.getBoundingClientRect().height;
+  const rightHeight=right.getBoundingClientRect().height;
+  const scrollable=ranking.scrollHeight>ranking.clientHeight+15;
+  const overflow=getComputedStyle(ranking).overflowY;
+  ranking.scrollTop=ranking.scrollHeight;
+  const scrolled=ranking.scrollTop>0;
+  return {pass:Math.abs(leftHeight-rightHeight)<=3&&scrollable&&scrolled&&overflow==='auto',leftHeight,rightHeight,rankingClientHeight:ranking.clientHeight,rankingScrollHeight:ranking.scrollHeight,scrollable,scrolled,overflow};
+});
+console.log('QA_LAYOUT',JSON.stringify(layoutQA));
+if(!layoutQA.pass)process.exitCode=7;
+await page.evaluate(()=>{document.querySelector('#ranking').scrollTop=0});
+
 // Choropleth acceptance: real RS municipal boundaries, real geometry and metric/filter recomputation.
 await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
 const municipalQA=await page.evaluate(async()=>{
