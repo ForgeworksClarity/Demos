@@ -9,7 +9,7 @@ page.on('requestfailed',q=>requests.push({url:q.url(),reason:q.failure()}));
 page.on('response',r=>{if(r.status()>=400)requests.push({url:r.url(),status:r.status()})});
 page.on('pageerror',e=>errors.push(String(e)));
 page.on('console',msg=>{if(msg.type()==='error')consoleErrors.push(msg.text())});
-await page.goto(process.env.MAP_QA_URL||'https://forgeworksclarity.github.io/Demos/inteligencia-territorial/',{waitUntil:'domcontentloaded',timeout:45000});
+await page.goto(process.env.MAP_QA_URL||'https://gapbok.github.io/Demos/inteligencia-territorial/',{waitUntil:'domcontentloaded',timeout:45000});
 await page.waitForTimeout(16000);
 const state=await page.evaluate(()=>({
  title:document.title,
