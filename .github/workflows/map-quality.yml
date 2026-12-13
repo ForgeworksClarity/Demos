@@ -12,8 +12,6 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    container:
-      image: mcr.microsoft.com/playwright:v1.58.2-noble
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,10 +19,12 @@ jobs:
           node-version: '22'
       - name: Install browser test
         run: |
-          npm install --no-save playwright@1.58.2
-          node -e "console.log('Using bundled Playwright browser image')"
-      - name: Test public map
-        run: node tests/map-quality.cjs
+          npm install --no-save playwright-core@1.58.2
+      - name: Test latest map source in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory docs &
+          sleep 2
+          MAP_QA_URL=http://127.0.0.1:8765/inteligencia-territorial/ node tests/map-quality.cjs
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
