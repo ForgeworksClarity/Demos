@@ -32,5 +32,6 @@ jobs:
           name: atlas-map-evidence
           path: |
             map-qa-screenshot.png
+            map-qa-zoom.png
             map-qa-result.json
             map-qa-network.json
