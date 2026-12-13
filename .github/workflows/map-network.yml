@@ -19,7 +19,7 @@ jobs:
           command -v google-chrome || true
           command -v chromium || true
           command -v firefox || true
-          for url in             "https://forgeworksclarity.github.io/Demos/inteligencia-territorial/"             "https://cdn.jsdelivr.net/npm/maplibre-gl@5.17.0/dist/maplibre-gl.js"             "https://styles.maptoolkit.org/summer.json"             "https://data.lfmaps.fr/styles/bright"             "https://tiles.openfreemap.org/styles/liberty"; do
+          for url in             "https://gapbok.github.io/Demos/inteligencia-territorial/"             "https://cdn.jsdelivr.net/npm/maplibre-gl@5.17.0/dist/maplibre-gl.js"             "https://styles.maptoolkit.org/summer.json"             "https://data.lfmaps.fr/styles/bright"             "https://tiles.openfreemap.org/styles/liberty"; do
             echo "CHECK $url"
             curl -L --max-time 15 --silent --show-error --output /tmp/map-probe --write-out 'RESULT HTTP %{http_code} BYTES %{size_download} CONTENT %{content_type}\n' "$url"
             head -c 100 /tmp/map-probe
