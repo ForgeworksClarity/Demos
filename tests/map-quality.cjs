@@ -22,7 +22,43 @@ const state=await page.evaluate(()=>({
  librarySupported:window.maplibregl?(typeof window.maplibregl.supported==='function'?window.maplibregl.supported():'not-exposed'):null
 }));
 await page.screenshot({path:'map-qa-screenshot.png',fullPage:true,timeout:12000});
-fs.writeFileSync('map-qa-network.json',JSON.stringify({requests,consoleErrors,errors},null,2));
+
+// Verify that zooming the heatmap automatically exposes customer pins and monthly details.
+const zoomQA=await page.evaluate(async()=>{
+  if(typeof map==='undefined'||!map||!ready)return {pass:false,error:'Map not ready'};
+  map.jumpTo({center:[-51.179,-29.168],zoom:12.6});
+  await new Promise(resolve=>map.once('idle',resolve));
+  const auto=map.getLayer('demo-auto-pins');
+  const pins=map.queryRenderedFeatures({layers:['demo-auto-pins']});
+  const props=pins[0]?.properties;
+  return {
+    pass:!!auto&&map.getLayoutProperty('demo-auto-pins','visibility')==='visible'&&pins.length>0&&!!props?.monthLabel&&!!props?.revenue,
+    zoom:map.getZoom(),visiblePins:pins.length,
+    monthSample:props?.monthLabel||null,revenueSample:props?.revenue||null,
+    mode
+  };
+});
+console.log('QA_ZOOM',JSON.stringify(zoomQA));
+if(!zoomQA.pass)process.exitCode=4;
+await page.screenshot({path:'map-qa-zoom.png',fullPage:true,timeout:12000});
+const hoverQA=await page.evaluate(()=>{
+  const feature=map.queryRenderedFeatures({layers:['demo-auto-pins']})[0];
+  if(!feature)return {pass:false,reason:'no pin feature'};
+  const point=map.project(feature.geometry.coordinates);
+  return {pass:true,x:point.x,y:point.y};
+});
+if(hoverQA.pass){
+  const canvas=page.locator('#map canvas.maplibregl-canvas');
+  const rect=await canvas.boundingBox();
+  await page.mouse.move(rect.x+hoverQA.x,rect.y+hoverQA.y);
+  await page.waitForTimeout(550);
+}
+const popup=await page.locator('.maplibregl-popup-content').first().textContent().catch(()=>null);
+const hoverValid=!!popup&&popup.includes('Mês:')&&popup.includes('Faturamento:')&&popup.includes('2026');
+console.log('QA_HOVER',JSON.stringify({pass:hoverValid,popup,hoverQA}));
+if(!hoverValid)process.exitCode=5;
+
+fs.writeFileSync('map-qa-network.json',JSON.stringify({requests,consoleErrors,errors,zoomQA,hoverValid},null,2));
 fs.writeFileSync('map-qa-result.json',JSON.stringify(state,null,2));
 console.log('QA_STATE',JSON.stringify(state));
 console.log('QA_FAILED_REQUESTS',JSON.stringify(requests.slice(0,25)));
