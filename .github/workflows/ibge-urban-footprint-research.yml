@@ -15,7 +15,7 @@ jobs:
           python3 - <<'PY'
           import requests,json,time
           url='https://geoservicos.ibge.gov.br/geoserverCGEO/wfs'
-          p={'service':'WFS','request':'GetFeature','version':'2.0.0','typeNames':'CGEO:AU_2026_AreasUrbanizadas2022_Brasil','outputFormat':'application/json','count':350,'CQL_FILTER':"BBOX(geom,-51.32,-29.28,-51.02,-29.03,'EPSG:4674')"}
+          p={'service':'WFS','request':'GetFeature','version':'2.0.0','typeNames':'CGEO:AU_2026_AreasUrbanizadas2022_Brasil','outputFormat':'application/json','count':1000,'CQL_FILTER':"BBOX(geom,-51.32,-29.28,-51.02,-29.03,'EPSG:4674')"}
           try:
             r=requests.get(url,params=p,timeout=40)
             print('IBGE_HTTP',r.status_code,'BYTES',len(r.content),'URL',r.url[:450]);r.raise_for_status()
